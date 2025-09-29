@@ -24,10 +24,12 @@ import org.springframework.security.core.Authentication;
 import org.springframework.security.core.context.SecurityContextHolder;
 import org.springframework.stereotype.Controller;
 import org.springframework.ui.Model;
+import org.springframework.web.bind.annotation.DeleteMapping;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.ModelAttribute;
 import org.springframework.web.bind.annotation.PathVariable;
 import org.springframework.web.bind.annotation.PostMapping;
+import org.springframework.web.bind.annotation.PutMapping;
 import org.springframework.web.bind.annotation.RequestParam;
 
 import java.io.ByteArrayOutputStream;
@@ -108,8 +110,18 @@ public class ClientController {
                 Client client = clientRepository.findById(id)
                                 .orElseThrow(() -> new RuntimeException("Cliente no encontrado: " + id));
 
-                String qrContent = "ID: " + client.getId() + "\nNombre: " + client.getName() + "\nTeléfono: "
-                                + client.getPhone();
+                // Construir el contenido JSON manualmente
+                String qrContent = "{"
+                                + "\"id\":\"" + client.getId() + "\","
+                                + "\"name\":\"" + client.getName() + "\","
+                                + "\"cedula\":\"" + client.getCedula() + "\","
+                                + "\"address\":\"" + client.getAddress() + "\","
+                                + "\"city\":\"" + client.getCity() + "\","
+                                + "\"department\":\"" + client.getDepartment() + "\","
+                                + "\"phone\":\"" + client.getPhone() + "\","
+                                + "\"montoTotal\":\"" + client.getMontoTotal() + "\""
+                                + "}";
+
                 byte[] qrImage = generateQRCodeImage(qrContent, 300, 300);
 
                 ContentDisposition contentDisposition = ContentDisposition.builder("attachment")
@@ -173,6 +185,52 @@ public class ClientController {
                 model.addAttribute("customers", customers);
 
                 return "pages/customer-table";
+        }
+
+        @PutMapping("/delivery/customer/edit/{id}")
+        public String updateCustomer(@PathVariable Long id, @ModelAttribute Customer updatedCustomer) {
+                Authentication auth = SecurityContextHolder.getContext().getAuthentication();
+                String username = auth.getName();
+
+                User user = userRepository.findByUsername(username)
+                                .orElseThrow(() -> new RuntimeException("Usuario no encontrado: " + username));
+
+                Customer existingCustomer = customerRepository.findById(id)
+                                .orElseThrow(() -> new RuntimeException("Mensajero no encontrado con ID: " + id));
+
+                // Verificar que el mensajero pertenece al usuario autenticado
+                if (!existingCustomer.getUserId().getId().equals(user.getId())) {
+                        throw new RuntimeException("No tienes permiso para editar este mensajero");
+                }
+
+                // Actualizar campos
+                existingCustomer.setName(updatedCustomer.getName());
+                existingCustomer.setActive(updatedCustomer.getActive());
+
+                customerRepository.save(existingCustomer);
+
+                return "redirect:/delivery/customer/table?updated=true";
+        }
+
+        @DeleteMapping("/delivery/customer/delete/{id}")
+        public String deleteCustomer(@PathVariable Long id) {
+                Authentication auth = SecurityContextHolder.getContext().getAuthentication();
+                String username = auth.getName();
+
+                User user = userRepository.findByUsername(username)
+                                .orElseThrow(() -> new RuntimeException("Usuario no encontrado: " + username));
+
+                Customer customer = customerRepository.findById(id)
+                                .orElseThrow(() -> new RuntimeException("Mensajero no encontrado con ID: " + id));
+
+                // Verificar que el mensajero pertenece al usuario autenticado
+                if (!customer.getUserId().getId().equals(user.getId())) {
+                        throw new RuntimeException("No tienes permiso para eliminar este mensajero");
+                }
+
+                customerRepository.delete(customer);
+
+                return "redirect:/delivery/customer/table?deleted=true";
         }
 
 }

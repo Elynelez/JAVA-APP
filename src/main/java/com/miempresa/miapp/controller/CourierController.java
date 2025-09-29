@@ -11,8 +11,13 @@ import org.springframework.security.core.Authentication;
 import org.springframework.security.core.context.SecurityContextHolder;
 import org.springframework.stereotype.Controller;
 import org.springframework.ui.Model;
+import org.springframework.web.bind.annotation.DeleteMapping;
 import org.springframework.web.bind.annotation.GetMapping;
+import org.springframework.web.bind.annotation.ModelAttribute;
+import org.springframework.web.bind.annotation.PathVariable;
 import org.springframework.web.bind.annotation.PostMapping;
+import org.springframework.web.bind.annotation.PutMapping;
+
 import java.util.List;
 
 @Controller
@@ -71,5 +76,51 @@ public class CourierController {
     public String courier_form(Model model) {
         model.addAttribute("messenger", new Courier());
         return "pages/courier-form";
+    }
+
+    @PutMapping("/delivery/courier/edit/{id}")
+    public String updateCourier(@PathVariable Long id, @ModelAttribute Courier updatedCourier) {
+        Authentication auth = SecurityContextHolder.getContext().getAuthentication();
+        String username = auth.getName();
+
+        User user = userRepository.findByUsername(username)
+                .orElseThrow(() -> new RuntimeException("Usuario no encontrado: " + username));
+
+        Courier existingCourier = courierRepository.findById(id)
+                .orElseThrow(() -> new RuntimeException("Mensajero no encontrado con ID: " + id));
+
+        // Verificar que el mensajero pertenece al usuario autenticado
+        if (!existingCourier.getUserId().getId().equals(user.getId())) {
+            throw new RuntimeException("No tienes permiso para editar este mensajero");
+        }
+
+        // Actualizar campos
+        existingCourier.setName(updatedCourier.getName());
+        existingCourier.setActive(updatedCourier.getActive());
+
+        courierRepository.save(existingCourier);
+
+        return "redirect:/delivery/courier/table?updated=true";
+    }
+
+    @DeleteMapping("/delivery/courier/delete/{id}")
+    public String deleteCourier(@PathVariable Long id) {
+        Authentication auth = SecurityContextHolder.getContext().getAuthentication();
+        String username = auth.getName();
+
+        User user = userRepository.findByUsername(username)
+                .orElseThrow(() -> new RuntimeException("Usuario no encontrado: " + username));
+
+        Courier courier = courierRepository.findById(id)
+                .orElseThrow(() -> new RuntimeException("Mensajero no encontrado con ID: " + id));
+
+        // Verificar que el mensajero pertenece al usuario autenticado
+        if (!courier.getUserId().getId().equals(user.getId())) {
+            throw new RuntimeException("No tienes permiso para eliminar este mensajero");
+        }
+
+        courierRepository.delete(courier);
+
+        return "redirect:/delivery/courier/table?deleted=true";
     }
 }

@@ -12,6 +12,7 @@ import org.springframework.ui.Model;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.PathVariable;
 import org.springframework.web.bind.annotation.PostMapping;
+import org.springframework.web.bind.annotation.PutMapping;
 import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RequestParam;
 
@@ -74,20 +75,18 @@ public class RouteController {
         return "pages/delivery-form";
     }
 
-    @PostMapping("/route/save")
-    public String saveRoute(@RequestParam List<String> orders,
+    @PutMapping("/route/save")
+    public String updateRoute(@RequestParam List<String> orders,
             @RequestParam("deliveryCourier") String courier) {
-
         int deliveryRouteId = (int) (System.currentTimeMillis() / 1000);
 
         for (String code : orders) {
             Client client = clientRepository.findById(code)
                     .orElseThrow(() -> new RuntimeException("Cliente no encontrado: " + code));
 
-            Route route = new Route();
-            route.setClient(client); // relación ManyToOne
-            route.setClientName(client.getName());
-            route.setAddress(client.getAddress());
+            Route route = routeRepository.findByClient(client)
+                    .orElse(null);
+
             route.setDelivered(true);
             route.setDeliveryCourier(courier);
             route.setDeliveryRoute(deliveryRouteId);
@@ -95,7 +94,7 @@ public class RouteController {
             routeRepository.save(route);
         }
 
-        return "redirect:/delivery/route/table?success=true";
+        return "pages/delivery-table";
     }
 
 }

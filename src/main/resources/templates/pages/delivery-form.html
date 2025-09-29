@@ -25,7 +25,7 @@
                         <i class="bi bi-truck"></i> Ruta de entrega
                     </h3>
                     <form id="deliveryForm" th:action="@{/delivery/route/save}" method="post" th:object="${route}">
-
+                        <input type="hidden" name="_method" value="PUT">
                         <input type="hidden" th:field="*{deliveryCourier}" name="deliveryCourier" />
 
                         <!-- Escáner QR -->
@@ -38,7 +38,7 @@
                             <div class="input-group">
                                 <select id="registroTipo" class="form-select">
                                     <option value="cliente">Registro de paquetes de cliente</option>
-                                    <option value="centro">Registro de entrega centro logístico</option>
+                                    <option value="centro">Registro ruta a entregar</option>
                                 </select>
                             </div>
                         </div>
@@ -126,7 +126,8 @@
         }
 
         function addItem(code = null) {
-            const value = code ? code.toUpperCase().trim() : input.value.toUpperCase().trim();
+            console.log(code)
+            const value = code.ID
             if (!value) return showAlert("No puedes enviar contenido vacío");
             if (items.includes(value)) return showAlert("Pedido ya agregado");
 
@@ -155,7 +156,12 @@
                 { facingMode: "environment" }, // cámara trasera
                 config,
                 (decodedText) => {
-                    addItem(decodedText); // agregar pedido al escanear
+                    const obj = {
+                        ID: '4000044F1D5E6894',
+                        Nombre: 'Arnaldo',
+                        Teléfono: 3219024310
+                    }
+                    addItem(obj); // agregar pedido al escanear
                 },
                 (errorMessage) => {
                     // errores de lectura (ignorar)

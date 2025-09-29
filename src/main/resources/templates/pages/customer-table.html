@@ -47,10 +47,16 @@
                     </td>
                     <td>
                         <div class="d-flex gap-1">
-                            <a th:href="@{'/delivery/customer/edit/' + ${customer.id}}"
-                                class="btn btn-sm btn-primary">Editar</a>
-                            <a th:href="@{'/delivery/customer/delete/' + ${customer.id}}"
-                                class="btn btn-sm btn-danger">Eliminar</a>
+                            <button type="button" class="btn btn-sm btn-primary" data-bs-toggle="modal"
+                                th:attr="data-bs-target='#editModal__' + ${customer.id}">
+                                Editar
+                            </button>
+
+                            <button type="button" class="btn btn-sm btn-danger" data-bs-toggle="modal"
+                                th:attr="data-bs-target='#deleteModal__' + ${customer.id}">
+                                Eliminar
+                            </button>
+
                             <button type="button" class="btn btn-sm btn-warning" data-bs-toggle="modal"
                                 th:attr="data-bs-target='#linkModal__' + ${customer.id}">
                                 Link
@@ -60,8 +66,9 @@
                 </tr>
             </tbody>
         </table>
-        <!-- Modales fuera de la tabla -->
+        <!-- Modals -->
         <div th:each="customer : ${customers}">
+            <!-- modla link -->
             <div class="modal fade" th:id="'linkModal__' + ${customer.id}" tabindex="-1" aria-hidden="true">
                 <div class="modal-dialog">
                     <div class="modal-content">
@@ -73,15 +80,69 @@
                         <div class="modal-body">
                             <p>Pásale este link a <strong th:text="${customer.name}">Nombre</strong>:</p>
                             <div class="input-group">
-                                <input type="text" class="form-control"
-                                    th:value="${customer.link}" readonly>
-                                <button class="btn btn-outline-secondary" type="button" onclick="copyLink(this)"
-                                    >
+                                <input type="text" class="form-control" th:value="${customer.link}" readonly>
+                                <button class="btn btn-outline-secondary" type="button" onclick="copyLink(this)">
                                     Copiar
                                 </button>
                             </div>
                         </div>
                     </div>
+                </div>
+            </div>
+            <!-- Modal de Edición -->
+            <div class="modal fade" th:id="'editModal__' + ${customer.id}" tabindex="-1" aria-hidden="true">
+                <div class="modal-dialog">
+                    <form th:action="@{'/delivery/customer/edit/' + ${customer.id}}" method="post"
+                        class="modal-content">
+                        <input type="hidden" name="_method" value="PUT">
+                        <div class="modal-header">
+                            <h5 class="modal-title">Editar Mensajero</h5>
+                            <button type="button" class="btn-close" data-bs-dismiss="modal"
+                                aria-label="Cerrar"></button>
+                        </div>
+                        <div class="modal-body">
+                            <div class="mb-3">
+                                <label class="form-label">Nombre</label>
+                                <input type="text" class="form-control" name="name" th:value="${customer.name}"
+                                    required>
+                            </div>
+                            <div class="mb-3">
+                                <label class="form-label">Activo</label>
+                                <select class="form-select" name="active">
+                                    <option th:selected="${customer.active}" value="true">Sí</option>
+                                    <option th:selected="${!customer.active}" value="false">No</option>
+                                </select>
+                            </div>
+                        </div>
+                        <div class="modal-footer">
+                            <button type="submit" class="btn btn-primary">Guardar cambios</button>
+                            <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">Cancelar</button>
+                        </div>
+                    </form>
+                </div>
+            </div>
+
+            <!-- Modal de Eliminación -->
+            <div class="modal fade" th:id="'deleteModal__' + ${customer.id}" tabindex="-1" aria-hidden="true">
+                <div class="modal-dialog">
+                    <form th:action="@{'/delivery/customer/delete/' + ${customer.id}}" method="post"
+                        class="modal-content">
+                        <input type="hidden" name="_method" value="DELETE">
+                        <div class="modal-header">
+                            <h5 class="modal-title text-danger">Confirmar Eliminación</h5>
+                            <button type="button" class="btn-close" data-bs-dismiss="modal"
+                                aria-label="Cerrar"></button>
+                        </div>
+                        <div class="modal-body">
+                            <p>¿Estás seguro de que deseas eliminar a <strong
+                                    th:text="${customer.name}">Nombre</strong>?
+                            </p>
+                        </div>
+                        <div class="modal-footer">
+                            <button type="submit" class="btn btn-danger">Eliminar</button>
+                            <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">Cancelar</button>
+                        </div>
+                    </form>
                 </div>
             </div>
         </div>
