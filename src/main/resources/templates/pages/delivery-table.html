@@ -1,14 +1,17 @@
+
 <!DOCTYPE html>
 <html xmlns:th="http://www.thymeleaf.org">
 
 <head>
     <meta charset="UTF-8">
-    <title>Tabla de Pedidos</title>
-    <!-- Bootstrap -->
-    <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/css/bootstrap.min.css">
+    <title>Pedidos del Mensajero</title>
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+
+    <link rel="stylesheet"
+          href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/css/bootstrap.min.css">
+
     <style>
-        html,
-        body {
+        html, body {
             height: 100%;
         }
 
@@ -25,52 +28,191 @@
 </head>
 
 <body class="bg-light">
+
     <!-- HEADER -->
     <div th:insert="fragments/layout :: header"></div>
 
-    <main class="container flex-grow-1">
-        <h2 class="mb-4">Lista de Pedidos</h2>
-        <table class="table table-bordered table-striped">
-            <thead class="table-dark">
-                <tr>
-                    <th>Fecha de Creación</th>
-                    <th>ID</th>
-                    <th>Cliente</th>
-                    <th>Dirección</th>
-                    <th>Mensajero Recogida</th>
-                    <th>ID Recogida</th>
-                    <th>Mensajero Entrega</th>
-                    <th>ID Entrega</th>
-                    <th>Entregado</th>
-                    <th>Acciones</th>
-                </tr>
-            </thead>
-            <tbody>
-                <tr th:each="route : ${routes}">
-                    <td th:text="${#temporals.format(route.createdAt, 'yyyy-MM-dd HH:mm')}">2025-08-21</td>
-                    <td th:text="${route.clientId}">1</td>
-                    <td th:text="${route.clientName}">Cliente Ejemplo</td>
-                    <td th:text="${route.address}">Dirección Ejemplo</td>
-                    <td th:text="${route.pickupCourier != null ? route.pickupCourier.name : 'No asignado'}"></td>
-                    <td th:text="${route.pickupRoute}">100</td>
-                    <td th:text="${route.deliveryCourier != null ? route.deliveryCourier : 'No asignado'}">Courier</td>
-                    <td th:text="${route.deliveryRoute != null ? route.deliveryRoute : 'N/A'}">200</td>
-                    <td th:text="${route.delivered}">false</td>
-                    <td>
-                        <a th:href="@{'/delivery/client/edit/' + ${client.id}}"
-                            class="btn btn-sm btn-primary">Editar</a>
-                        <a th:href="@{'/delivery/client/delete/' + ${client.id}}"
-                            class="btn btn-sm btn-danger">Eliminar</a>
-                    </td>
-                </tr>
-            </tbody>
-        </table>
+    <main class="container flex-grow-1 py-4">
+
+        <!-- ENCABEZADO -->
+        <div class="d-flex justify-content-between align-items-center mb-4 flex-wrap gap-3">
+
+            <div>
+                <h2 class="mb-1">Pedidos registrados</h2>
+
+                <p class="text-muted mb-0">
+                    Mensajero:
+                    <strong th:text="${courier.name}"></strong>
+                </p>
+            </div>
+
+            <a href="/delivery/courier/table"
+               class="btn btn-outline-secondary">
+                Volver a mensajeros
+            </a>
+
+        </div>
+
+        <!-- RESUMEN -->
+        <div class="row mb-4">
+
+            <div class="col-md-4">
+                <div class="card shadow-sm">
+                    <div class="card-body">
+                        <h6 class="text-muted">Total de pedidos</h6>
+                        <h3 th:text="${#lists.size(routes)}">0</h3>
+                    </div>
+                </div>
+            </div>
+
+            <div class="col-md-4">
+                <div class="card shadow-sm">
+                    <div class="card-body">
+                        <h6 class="text-muted">Entregados</h6>
+                        <h3 class="text-success"
+                            th:text="${#lists.size(routes.?[delivered == true])}">
+                            0
+                        </h3>
+                    </div>
+                </div>
+            </div>
+
+            <div class="col-md-4">
+                <div class="card shadow-sm">
+                    <div class="card-body">
+                        <h6 class="text-muted">Pendientes</h6>
+                        <h3 class="text-warning"
+                            th:text="${#lists.size(routes.?[delivered == false])}">
+                            0
+                        </h3>
+                    </div>
+                </div>
+            </div>
+
+        </div>
+
+        <!-- TABLA -->
+        <div class="card shadow-sm">
+
+            <div class="card-body">
+
+                <div class="table-responsive">
+
+                    <table class="table table-bordered table-striped align-middle">
+
+                        <thead class="table-dark">
+                            <tr>
+                                <th>Fecha de creación</th>
+                                <th>ID del pedido</th>
+                                <th>Cliente</th>
+                                <th>Dirección</th>
+                                <th>Mensajero recogida</th>
+                                <th>ID recogida</th>
+                                <th>Mensajero entrega</th>
+                                <th>ID entrega</th>
+                                <th>Estado</th>
+                                <th>Acciones</th>
+                            </tr>
+                        </thead>
+
+                        <tbody>
+
+                            <tr th:if="${#lists.isEmpty(routes)}">
+                                <td colspan="10"
+                                    class="text-center text-muted py-4">
+                                    Este mensajero todavía no tiene pedidos registrados.
+                                </td>
+                            </tr>
+
+                            <tr th:each="route : ${routes}">
+
+                                <!-- FECHA -->
+                                <td th:text="${route.createdAt != null
+                                    ? #temporals.format(route.createdAt, 'yyyy-MM-dd HH:mm')
+                                    : 'N/A'}">
+                                </td>
+
+                                <!-- ID -->
+                                <td th:text="${route.client != null
+                                    ? route.client.id
+                                    : 'N/A'}">
+                                </td>
+
+                                <!-- CLIENTE -->
+                                <td th:text="${route.clientName}"></td>
+
+                                <!-- DIRECCIÓN -->
+                                <td th:text="${route.address}"></td>
+
+                                <!-- MENSAJERO RECOGIDA -->
+                                <td th:text="${route.pickupCourier != null
+                                    ? route.pickupCourier.name
+                                    : 'No asignado'}">
+                                </td>
+
+                                <!-- ID RECOGIDA -->
+                                <td th:text="${route.pickupRoute != null
+                                    ? route.pickupRoute
+                                    : 'N/A'}">
+                                </td>
+
+                                <!-- MENSAJERO ENTREGA -->
+                                <td th:text="${courier.name}"></td>
+
+                                <!-- ID ENTREGA -->
+                                <td th:text="${route.deliveryRoute != null
+                                    ? route.deliveryRoute
+                                    : 'N/A'}">
+                                </td>
+
+                                <!-- ESTADO -->
+                                <td>
+                                    <span th:if="${route.delivered}"
+                                          class="badge bg-success">
+                                        Entregado
+                                    </span>
+
+                                    <span th:unless="${route.delivered}"
+                                          class="badge bg-warning text-dark">
+                                        Pendiente
+                                    </span>
+                                </td>
+
+                                <!-- ACCIONES -->
+                                <td>
+                                    <div th:if="${route.client != null}"
+                                         class="d-flex gap-1">
+
+                                        <a th:href="@{'/delivery/client/edit/' + ${route.client.id}}"
+                                           class="btn btn-sm btn-primary">
+                                            Editar
+                                        </a>
+
+                                        <a th:href="@{'/delivery/client/delete/' + ${route.client.id}}"
+                                           class="btn btn-sm btn-danger">
+                                            Eliminar
+                                        </a>
+
+                                    </div>
+                                </td>
+
+                            </tr>
+
+                        </tbody>
+
+                    </table>
+
+                </div>
+
+            </div>
+        </div>
+
     </main>
 
     <!-- FOOTER -->
     <div th:insert="fragments/layout :: footer"></div>
 
     <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/js/bootstrap.bundle.min.js"></script>
-</body>
 
+</body>
 </html>

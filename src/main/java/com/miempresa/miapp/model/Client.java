@@ -1,3 +1,4 @@
+
 package com.miempresa.miapp.model;
 
 import jakarta.persistence.*;
@@ -24,12 +25,20 @@ public class Client {
     private String city;
     private String department;
     private String phone;
+
     private BigDecimal montoTotal;
+
+    // Observaciones de la orden
+    @Column(name = "observaciones", columnDefinition = "TEXT")
+    private String observaciones;
 
     public Client() {
     }
 
-    // Getters y Setters
+    // ========================================
+    // GETTERS Y SETTERS
+    // ========================================
+
     public String getId() {
         return id;
     }
@@ -108,5 +117,13 @@ public class Client {
 
     public void setMontoTotal(BigDecimal montoTotal) {
         this.montoTotal = montoTotal;
+    }
+
+    public String getObservaciones() {
+        return observaciones;
+    }
+
+    public void setObservaciones(String observaciones) {
+        this.observaciones = observaciones;
     }
 }

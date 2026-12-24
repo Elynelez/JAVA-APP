@@ -71,76 +71,109 @@
 
     <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/js/bootstrap.bundle.min.js"></script>
     <script>
-        let items = JSON.parse(localStorage.getItem("items")) || [];
+        let items = [];
+
         const input = document.getElementById("itemInput");
-        const ordersSelect = document.getElementById("orders");
+        const form = document.getElementById("pickupForm");
 
         function updateSelect() {
             const ordersList = document.getElementById("ordersList");
             ordersList.innerHTML = '';
+
+            // Eliminar inputs ocultos anteriores
+            document.querySelectorAll("input[name='orders']").forEach(el => el.remove());
 
             items.forEach((item, index) => {
                 const li = document.createElement("li");
                 li.className = "list-group-item d-flex justify-content-between align-items-center";
 
                 li.innerHTML = `
-            ${item}
-            <button type="button" class="btn btn-sm btn-danger" onclick="removeItem(${index})">
-                <i class="bi bi-x-lg"></i>
-            </button>
-        `;
-                ordersList.appendChild(li);
-            });
+                ${item}
+                <button type="button" class="btn btn-sm btn-danger" onclick="removeItem(${index})">
+                    <i class="bi bi-x-lg"></i>
+                </button>
+            `;
 
-            // También actualiza los inputs ocultos para el form
-            document.querySelectorAll("input[name='orders']").forEach(el => el.remove());
-            const form = document.getElementById("pickupForm");
-            items.forEach(value => {
+                ordersList.appendChild(li);
+
+                // Crear input oculto para enviar el pedido al controlador
                 const hiddenInput = document.createElement("input");
                 hiddenInput.type = "hidden";
                 hiddenInput.name = "orders";
-                hiddenInput.value = value;
+                hiddenInput.value = item;
+
                 form.appendChild(hiddenInput);
             });
         }
 
         function removeItem(index) {
             items.splice(index, 1);
-            localStorage.setItem("items", JSON.stringify(items));
             updateSelect();
         }
 
         function addItem() {
             const code = input.value.toUpperCase().trim();
-            if (!code) return alert("No puedes enviar contenido vacío");
-            if (items.includes(code) || items.includes(code + "**")) {
+
+            if (!code) {
+                return alert("No puedes enviar contenido vacío");
+            }
+
+            if (items.includes(code)) {
                 return alert("No puedes repetir pedidos");
             }
 
-            fetch(`/check-client/${code}`)
-                .then(res => res.json())
+            // Validar que el pedido exista en client_java_app
+            fetch(`/check-client/${encodeURIComponent(code)}`)
+                .then(res => {
+                    if (!res.ok) {
+                        throw new Error("Error al consultar el pedido");
+                    }
+
+                    return res.json();
+                })
                 .then(data => {
-                console.log(data)
+                    console.log(data);
+
                     if (!data) {
-                        alert(data.message || "Cliente inválido");
+                        alert("Pedido inválido o inexistente en la base de datos");
                         return;
                     }
+
                     // Si pasa la validación, agregar a la lista
                     items.push(code);
-                    localStorage.setItem("items", JSON.stringify(items));
+
                     updateSelect();
+
                     input.value = '';
+                    input.focus();
                 })
                 .catch(err => {
                     console.error(err);
-                    alert("Error validando cliente");
+                    alert("Error validando el pedido");
                 });
         }
+
+        // Evitar enviar el formulario sin pedidos
+        form.addEventListener("submit", function (event) {
+            updateSelect();
+
+            if (items.length === 0) {
+                event.preventDefault();
+                alert("Debes agregar al menos un pedido");
+            }
+        });
+
+        // Permitir agregar pedidos presionando Enter
+        input.addEventListener("keydown", function (event) {
+            if (event.key === "Enter") {
+                event.preventDefault();
+                addItem();
+            }
+        });
 
         document.addEventListener("DOMContentLoaded", () => {
             updateSelect();
         });
-
     </script>
 </body>
 

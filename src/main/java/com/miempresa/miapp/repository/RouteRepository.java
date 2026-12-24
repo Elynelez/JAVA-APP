@@ -11,5 +11,10 @@ import com.miempresa.miapp.model.User;
 
 public interface RouteRepository extends JpaRepository<Route, Long> {
     List<Route> findByUserId(User user);
+    
+    List<Route> findByDeliveryCourier(String deliveryCourier);
+
     Optional<Route> findByClient(Client client);
+
+    List<Route> findAllByClient(Client client);
 }

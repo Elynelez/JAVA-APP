@@ -28,11 +28,16 @@
                         <input type="hidden" name="_method" value="PUT">
                         <input type="hidden" th:field="*{deliveryCourier}" name="deliveryCourier" />
 
-                        <!-- Escáner QR -->
+
+                        <!-- ESCÁNER QR -->
                         <div class="mb-3">
-                            <label class="form-label">Escanear Código QR</label>
+                            <label class="form-label">
+                                <i class="bi bi-qr-code-scan"></i> Escanear Código QR
+                            </label>
+
                             <div id="reader" style="width:100%; max-width:350px; margin:auto;"></div>
                         </div>
+
                         <div class="mb-3">
                             <label for="registroTipo" class="form-label">Selecciona el tipo de registro</label>
                             <div class="input-group">
@@ -40,6 +45,26 @@
                                     <option value="cliente">Registro de paquetes de cliente</option>
                                     <option value="centro">Registro ruta a entregar</option>
                                 </select>
+                            </div>
+                        </div>
+
+                        <!-- REGISTRO MANUAL -->
+                        <div class="mb-4">
+                            <label for="manualOrderInput" class="form-label">
+                                <i class="bi bi-keyboard"></i> Ingresar código manualmente
+                            </label>
+
+                            <div class="input-group">
+                                <input type="text" id="manualOrderInput" class="form-control text-uppercase"
+                                    placeholder="Escribe el ID de la orden">
+
+                                <button type="button" class="btn btn-primary" id="addManualOrder">
+                                    <i class="bi bi-plus-lg"></i> Agregar
+                                </button>
+                            </div>
+
+                            <div class="form-text">
+                                Si no puedes utilizar la cámara, escribe aquí el ID que aparece en la orden.
                             </div>
                         </div>
 
@@ -95,8 +120,11 @@
             alertBox.classList.add("d-none");
         }
 
-        let items = JSON.parse(localStorage.getItem("items")) || [];
-        const input = document.getElementById("itemInput");
+        // Los pedidos se verifican nuevamente desde la base de datos.
+        // No confiamos en identificadores guardados anteriormente.
+        let items = [];
+
+        localStorage.removeItem("items");
 
         function updateSelect() {
             const ordersList = document.getElementById("ordersList");
@@ -125,24 +153,90 @@
             });
         }
 
-        function addItem(code = null) {
-            console.log(code)
-            const value = code.ID
-            if (!value) return showAlert("No puedes enviar contenido vacío");
-            if (items.includes(value)) return showAlert("Pedido ya agregado");
 
-            items.push(value);
-            localStorage.setItem("items", JSON.stringify(items));
-            updateSelect();
-            hideAlert();
-            if (!code) input.value = '';
+
+        async function addItem(code) {
+
+            let value = "";
+
+            // Extraer ID del contenido recibido por el QR
+            if (typeof code === "string") {
+
+                const text = code.trim();
+
+                try {
+                    const parsed = JSON.parse(text);
+                    value = parsed.id || parsed.ID || "";
+                } catch (error) {
+                    value = text;
+                }
+
+            } else if (typeof code === "object" && code !== null) {
+
+                value = code.id || code.ID || "";
+
+            }
+
+            value = String(value).trim().toUpperCase();
+
+            // Evitar duplicados
+            if (items.includes(value)) {
+                return showAlert("Este pedido ya fue agregado");
+            }
+
+            try {
+
+                const response = await fetch(
+                    `/client/exists?id=${encodeURIComponent(value)}`,
+                    {
+                        method: "GET",
+                        headers: {
+                            "Accept": "application/json"
+                        }
+                    }
+                );
+
+                if (!response.ok) {
+                    throw new Error("No se pudo consultar la base de datos");
+                }
+
+                const exists = await response.json();
+
+                console.log(exists)
+
+                if (exists !== true) {
+                    return showAlert("El pedido no existe en la base de datos");
+                }
+
+                // Agregar únicamente pedidos existentes
+                items.push(value);
+
+                updateSelect();
+
+                hideAlert();
+
+                document.getElementById("manualOrderInput").value = "";
+
+            } catch (error) {
+
+                console.error("Error verificando pedido:", error);
+
+                showAlert("No fue posible verificar el pedido. Intenta nuevamente.");
+
+            }
         }
 
         function removeItem(index) {
+
             items.splice(index, 1);
-            localStorage.setItem("items", JSON.stringify(items));
+
             updateSelect();
-            if (items.length > 0) hideAlert();
+
+            if (items.length === 0) {
+                showAlert("Debes agregar al menos un pedido antes de enviar.");
+            } else {
+                hideAlert();
+            }
         }
 
         // Inicializar QR Reader
@@ -156,12 +250,10 @@
                 { facingMode: "environment" }, // cámara trasera
                 config,
                 (decodedText) => {
-                    const obj = {
-                        ID: '4000044F1D5E6894',
-                        Nombre: 'Arnaldo',
-                        Teléfono: 3219024310
-                    }
-                    addItem(obj); // agregar pedido al escanear
+
+                    // El QR contiene el ID de la orden
+                    addItem(decodedText);
+
                 },
                 (errorMessage) => {
                     // errores de lectura (ignorar)
@@ -170,6 +262,31 @@
                 console.error("Error al iniciar cámara:", err);
                 alert("No se pudo acceder a la cámara.");
             });
+        });
+
+        // ========================================
+        // AGREGAR PEDIDO MANUALMENTE
+        // ========================================
+
+        document.getElementById("addManualOrder").addEventListener("click", () => {
+
+            const manualInput = document.getElementById("manualOrderInput");
+
+            addItem(manualInput.value);
+
+        });
+
+        // Permitir agregar el pedido presionando ENTER
+        document.getElementById("manualOrderInput").addEventListener("keydown", (event) => {
+
+            if (event.key === "Enter") {
+
+                event.preventDefault();
+
+                addItem(event.target.value);
+
+            }
+
         });
     </script>
 </body>

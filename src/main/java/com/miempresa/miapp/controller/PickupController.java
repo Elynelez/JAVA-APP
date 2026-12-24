@@ -43,9 +43,17 @@ public class PickupController {
 
         @GetMapping("/pickup/table")
         public String pickup_table(Model model) {
-                List<Route> routes = routeRepository.findAll();
+
+                Authentication auth = SecurityContextHolder.getContext().getAuthentication();
+                String username = auth.getName();
+
+                User user = userRepository.findByUsername(username)
+                                .orElseThrow(() -> new RuntimeException("Usuario no encontrado: " + username));
+
+                List<Route> routes = routeRepository.findByUserId(user);
 
                 Map<Integer, List<Route>> groupedRoutes = routes.stream()
+                                .filter(route -> route.getPickupRoute() != null)
                                 .collect(Collectors.groupingBy(Route::getPickupRoute));
 
                 Map<Integer, PickupSummary> grouped = groupedRoutes.entrySet().stream()
@@ -53,8 +61,10 @@ public class PickupController {
                                                 Map.Entry::getKey,
                                                 entry -> {
                                                         List<Route> list = entry.getValue();
+
                                                         LocalDateTime earliest = list.stream()
                                                                         .map(Route::getCreatedAt)
+                                                                        .filter(date -> date != null)
                                                                         .min(LocalDateTime::compareTo)
                                                                         .orElse(LocalDateTime.now());
 
@@ -62,16 +72,19 @@ public class PickupController {
                                                                         .map(r -> r.getPickupCourier() != null
                                                                                         ? r.getPickupCourier().getName()
                                                                                         : null)
-                                                                        .filter(n -> n != null)
+                                                                        .filter(name -> name != null)
                                                                         .findFirst()
                                                                         .orElse("No asignado");
 
-                                                        return new PickupSummary(earliest, courierName,
+                                                        return new PickupSummary(
+                                                                        earliest,
+                                                                        courierName,
                                                                         String.valueOf(entry.getKey()),
                                                                         list.size());
                                                 }));
 
                 model.addAttribute("pickups", grouped.values());
+
                 return "pages/pickup-table";
         }
 
@@ -93,35 +106,72 @@ public class PickupController {
         }
 
         @PostMapping("/pickup/travel")
-        public String saveRoute(@RequestParam List<String> orders,
+        public String saveRoute(
+                        @RequestParam List<String> orders,
                         @RequestParam String courier) {
 
                 Authentication auth = SecurityContextHolder.getContext().getAuthentication();
                 String username = auth.getName();
 
-                // Buscar el usuario en la base de datos
                 User user = userRepository.findByUsername(username)
                                 .orElseThrow(() -> new RuntimeException("Usuario no encontrado: " + username));
 
                 Long courierId = Long.parseLong(courier);
+
                 Courier pickupCourier = courierRepository.findById(courierId)
                                 .orElseThrow(() -> new RuntimeException("Courier no encontrado: " + courier));
+
+                // Comprobar que el mensajero pertenece al usuario autenticado
+                if (!pickupCourier.getUserId().getId().equals(user.getId())) {
+                        throw new RuntimeException("El mensajero no pertenece al usuario");
+                }
 
                 int pickupRouteId = (int) (System.currentTimeMillis() / 1000);
 
                 for (String code : orders) {
+
                         Client client = clientRepository.findById(code)
                                         .orElseThrow(() -> new RuntimeException("Cliente no encontrado: " + code));
 
-                        Route route = new Route();
-                        route.setClientName(client.getName());
-                        route.setAddress(client.getAddress());
-                        route.setCreatedAt(LocalDateTime.now());
-                        route.setDelivered(false);
+                        // Comprobar que el pedido pertenece al usuario
+                        if (!client.getUserId().getId().equals(user.getId())) {
+                                throw new RuntimeException("El pedido no pertenece al usuario: " + code);
+                        }
+
+                        // Buscar si el pedido ya tiene una ruta registrada
+                        List<Route> existingRoutes = routeRepository.findAllByClient(client);
+
+                        Route route;
+
+                        if (existingRoutes.isEmpty()) {
+                                route = new Route();
+
+                                route.setClient(client);
+                                route.setClientName(client.getName());
+                                route.setAddress(client.getAddress());
+                                route.setCreatedAt(LocalDateTime.now());
+                                route.setDelivered(false);
+                                route.setUserId(user);
+
+                        } else {
+                                route = existingRoutes.stream()
+                                                .filter(r -> r.getUserId() != null
+                                                                && r.getUserId().getId().equals(user.getId()))
+                                                .findFirst()
+                                                .orElseThrow(() -> new RuntimeException(
+                                                                "No se encontró una ruta del usuario para el pedido: "
+                                                                                + code));
+                        }
+
+                        // Actualizar únicamente los datos de recogida
                         route.setPickupCourier(pickupCourier);
                         route.setPickupRoute(pickupRouteId);
-                        route.setClient(client);
-                        route.setUserId(user);
+
+                        routeRepository.save(route);
+
+                        // Actualizar únicamente los datos de recogida
+                        route.setPickupCourier(pickupCourier);
+                        route.setPickupRoute(pickupRouteId);
 
                         routeRepository.save(route);
                 }

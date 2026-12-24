@@ -35,7 +35,7 @@
                 <tr>
                     <th>Nombre</th>
                     <th>Activo</th>
-                    <th style="width: 180px;">Acciones</th>
+                    <th style="width: 320px;">Acciones</th>
                 </tr>
             </thead>
             <tbody>
@@ -45,8 +45,16 @@
                     <td>
                         <span th:text="${courier.active} ? 'Sí' : 'No'">true</span>
                     </td>
+
                     <td>
-                        <div class="d-flex gap-1">
+                        <div class="d-flex gap-1 flex-wrap">
+
+                            <a th:href="@{/delivery/courier/{id}/orders(id=${courier.id})}"
+                                class="btn btn-sm btn-info text-white">
+                                <i class="bi bi-box-seam"></i>
+                                Ver pedidos
+                            </a>
+
                             <button type="button" class="btn btn-sm btn-primary" data-bs-toggle="modal"
                                 th:attr="data-bs-target='#editModal__' + ${courier.id}">
                                 Editar
@@ -61,8 +69,10 @@
                                 th:attr="data-bs-target='#linkModal__' + ${courier.id}">
                                 Link
                             </button>
+
                         </div>
                     </td>
+
                 </tr>
             </tbody>
         </table>
@@ -110,6 +120,12 @@
                                     <option th:selected="${courier.active}" value="true">Sí</option>
                                     <option th:selected="${!courier.active}" value="false">No</option>
                                 </select>
+                            </div>
+                            <div>
+                                <a th:href="@{'/delivery/courier/' + ${courier.id} + '/orders'}"
+                                    class="btn btn-sm btn-info text-white">
+                                    <i class="bi bi-box-seam"></i> Ver pedidos
+                                </a>
                             </div>
                         </div>
                         <div class="modal-footer">

@@ -5,11 +5,22 @@
     <meta charset="UTF-8">
     <title>Crear Orden</title>
     <meta name="viewport" content="width=device-width, initial-scale=1">
+
     <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/css/bootstrap.min.css" rel="stylesheet">
     <link href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.10.5/font/bootstrap-icons.css" rel="stylesheet">
+
     <style>
         .text-uppercase {
             text-transform: uppercase;
+        }
+
+        .locked-field {
+            background-color: #e9ecef !important;
+            cursor: not-allowed;
+        }
+
+        #sendId {
+            border: 2px solid #3485d6;
         }
     </style>
 </head>
@@ -20,87 +31,146 @@
     <div th:insert="fragments/layout :: header"></div>
 
     <!-- FORMULARIO -->
-    <div class="container d-flex justify-content-center align-items-center min-vh-100">
+    <div class="container d-flex justify-content-center align-items-center min-vh-100 py-4">
         <div class="col-lg-6 col-md-8 col-sm-12">
+
             <div class="card shadow-sm rounded-4 border-0">
                 <div class="card-body p-5">
+
                     <h3 class="text-center mb-4 text-primary">
                         <i class="bi bi-person-plus"></i> Crear Orden
                     </h3>
 
-                    <form th:action="@{/client/save}" th:object="${client}" method="post">
+                    <form th:action="@{/client/save}" th:object="${client}" method="post" id="clientForm">
 
-                        <!-- ID -->
+                        <!-- ID DE ORDEN -->
                         <div class="mb-3">
-                            <label for="id" class="form-label text-uppercase">ID</label>
-                            <input type="text" class="form-control text-uppercase" id="id" th:field="*{id}"
-                                placeholder="ID DEL PEDIDO" required>
+                            <label for="id" class="form-label text-uppercase">ID de la orden</label>
+
+                            <input type="text" class="form-control text-uppercase" id="id" th:field="*{id}" readonly
+                                required>
                         </div>
 
-                        <!-- Nombre -->
+                        <!-- MERCADO LIBRE ID -->
+                        <div class="mb-3">
+                            <label for="sendId" class="form-label">
+                                <i class="bi bi-qr-code-scan"></i> Escanear QR de Mercado Libre
+                            </label>
+
+                            <input type="text" class="form-control" id="sendId" placeholder="Escanea el código QR aquí"
+                                autocomplete="off">
+
+                            <div class="form-text">
+                                Escanea el código QR para completar automáticamente la orden.
+                            </div>
+                        </div>
+
+                        <hr>
+
+                        <!-- NOMBRE -->
                         <div class="mb-3">
                             <label for="name" class="form-label">Nombre</label>
+
                             <input type="text" class="form-control" id="name" th:field="*{name}"
                                 placeholder="Nombre completo" required>
                         </div>
 
-                        <!-- Cédula -->
+                        <!-- CÉDULA -->
                         <div class="mb-3">
                             <label for="cedula" class="form-label">Cédula</label>
+
                             <input type="text" class="form-control" id="cedula" th:field="*{cedula}"
                                 placeholder="Número de cédula" required>
                         </div>
 
-                        <!-- Dirección -->
+                        <!-- DIRECCIÓN -->
                         <div class="mb-3">
                             <label for="address" class="form-label">Dirección</label>
+
                             <input type="text" class="form-control" id="address" th:field="*{address}"
                                 placeholder="Dirección" required>
                         </div>
 
-                        <!-- Departamento -->
+                        <!-- DEPARTAMENTO -->
                         <div class="mb-3">
                             <label for="department" class="form-label">Departamento</label>
+
                             <select class="form-select" id="department" th:field="*{department}" required>
-                                <option value="" disabled selected hidden>Seleccione un departamento</option>
+
+                                <option value="" disabled selected hidden>
+                                    Seleccione un departamento
+                                </option>
+
                             </select>
+
+                            <!-- Se utiliza cuando el select está bloqueado -->
+                            <input type="hidden" id="departmentHidden" name="department" disabled>
                         </div>
 
-                        <!-- Ciudad -->
+                        <!-- CIUDAD -->
                         <div class="mb-3">
                             <label for="city" class="form-label">Ciudad</label>
+
                             <select class="form-select" id="city" th:field="*{city}" required>
-                                <option value="" disabled selected hidden>Seleccione una ciudad</option>
+
+                                <option value="" disabled selected hidden>
+                                    Seleccione una ciudad
+                                </option>
+
                             </select>
+
+                            <!-- Se utiliza cuando el select está bloqueado -->
+                            <input type="hidden" id="cityHidden" name="city" disabled>
                         </div>
 
-                        <!-- Teléfono -->
+                        <!-- TELÉFONO -->
                         <div class="mb-3">
                             <label for="phone" class="form-label">Teléfono</label>
+
                             <input type="text" class="form-control" id="phone" th:field="*{phone}"
                                 placeholder="Teléfono" required>
                         </div>
 
-                        <!-- Monto Total -->
+                        <!-- MONTO TOTAL -->
                         <div class="mb-3">
                             <label for="montoTotal" class="form-label">Monto Total</label>
+
                             <input type="number" class="form-control" id="montoTotal" th:field="*{montoTotal}"
                                 placeholder="Monto total" step="0.01" required>
                         </div>
 
-                        <input type="hidden" th:field="*{userId}"
-                            name="userId" />
-                        <input type="hidden" th:field="*{customerId}"
-                            name="customerId" />
+                        <!-- OBSERVACIONES -->
+                        <div class="mb-3">
+                            <label for="observaciones" class="form-label">
+                                Observaciones
+                            </label>
 
-                        <!-- Botón Guardar -->
-                        <div class="d-grid">
+                            <textarea class="form-control" id="observaciones" th:field="*{observaciones}" rows="3"
+                                placeholder="Escribe aquí las observaciones de la orden..."></textarea>
+                        </div>
+
+                        <!-- RELACIONES -->
+                        <input type="hidden" th:field="*{userId}">
+                        <input type="hidden" th:field="*{customerId}">
+
+                        <!-- BOTONES -->
+                        <div class="d-grid gap-2">
+
                             <button type="submit" class="btn btn-success btn-lg">
                                 <i class="bi bi-save"></i> Descargar orden
                             </button>
+
+                            <button type="button" class="btn btn-outline-secondary" id="newOrderButton">
+
+                                <i class="bi bi-arrow-counterclockwise"></i>
+                                Nueva orden
+
+                            </button>
+
                         </div>
 
                     </form>
+
                 </div>
             </div>
         </div>
@@ -110,61 +180,369 @@
     <div th:insert="fragments/layout :: footer"></div>
 
     <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/js/bootstrap.bundle.min.js"></script>
-    <script>
-        function generateUUID() {
-            return '4000xxxxxxxxxxxx'.replace(/[xy]/g, function (c) {
-                const r = Math.random() * 16 | 0, v = c === 'x' ? r : (r & 0x3 | 0x8);
-                return v.toString(16);
-            });
-        }
 
-        document.addEventListener("DOMContentLoaded", () => {
-            document.getElementById("id").value = generateUUID().toUpperCase();
-        });
+    <script>
+
+        // ========================================
+        // ELEMENTOS
+        // ========================================
+
+        const form = document.getElementById("clientForm");
+
+        const idInput = document.getElementById("id");
+        const sendIdInput = document.getElementById("sendId");
+
         const departmentSelect = document.getElementById("department");
         const citySelect = document.getElementById("city");
 
-        // Cargar departamentos desde la API
-        async function loadDepartments() {
-            try {
-                const res = await fetch("https://api-colombia.com/api/v1/Department");
-                const data = await res.json();
+        const departmentHidden = document.getElementById("departmentHidden");
+        const cityHidden = document.getElementById("cityHidden");
 
-                data.forEach(dep => {
-                    const option = document.createElement("option");
-                    option.value = dep.id;          // usamos el ID para luego consultar las ciudades
-                    option.textContent = dep.name;  // mostramos el nombre
-                    departmentSelect.appendChild(option);
-                });
-            } catch (error) {
-                console.error("Error cargando departamentos:", error);
-            }
+        const newOrderButton = document.getElementById("newOrderButton");
+
+        let orderCompleted = false;
+
+
+        // ========================================
+        // GENERAR ID DE ORDEN
+        // ========================================
+
+        function generateUUID() {
+
+            return '4000xxxxxxxxxxxx'.replace(/[xy]/g, function (c) {
+
+                const r = Math.random() * 16 | 0;
+                const v = c === 'x' ? r : (r & 0x3 | 0x8);
+
+                return v.toString(16);
+
+            }).toUpperCase();
+
         }
 
-        // Evento: al cambiar el departamento, consultar ciudades
-        departmentSelect.addEventListener("change", async function () {
-            citySelect.innerHTML = '<option value="" disabled selected hidden>Seleccione una ciudad</option>';
 
-            const depId = this.value;
-            if (!depId) return;
+        // ========================================
+        // BLOQUEAR / DESBLOQUEAR CAMPOS
+        // ========================================
+
+        function setFieldsLocked(locked) {
+
+            const fields = [
+                "name",
+                "cedula",
+                "address",
+                "phone",
+                "montoTotal"
+            ];
+
+            fields.forEach(fieldId => {
+
+                const field = document.getElementById(fieldId);
+
+                field.readOnly = locked;
+                field.classList.toggle("locked-field", locked);
+
+            });
+
+            departmentSelect.disabled = locked;
+            citySelect.disabled = locked;
+
+            departmentSelect.classList.toggle("locked-field", locked);
+            citySelect.classList.toggle("locked-field", locked);
+
+            if (locked) {
+
+                departmentHidden.value = departmentSelect.value;
+                cityHidden.value = citySelect.value;
+
+                departmentHidden.disabled = false;
+                cityHidden.disabled = false;
+
+            } else {
+
+                departmentHidden.disabled = true;
+                cityHidden.disabled = true;
+
+            }
+
+        }
+
+
+        // ========================================
+        // CARGAR DEPARTAMENTOS
+        // ========================================
+
+        async function loadDepartments() {
 
             try {
-                const res = await fetch(`https://api-colombia.com/api/v1/Department/${depId}/cities`);
-                const cities = await res.json();
+
+                const response = await fetch(
+                    "https://api-colombia.com/api/v1/Department"
+                );
+
+                if (!response.ok) {
+                    throw new Error("No se pudieron cargar los departamentos");
+                }
+
+                const data = await response.json();
+
+                data.forEach(dep => {
+
+                    const option = document.createElement("option");
+
+                    option.value = dep.id;
+                    option.textContent = dep.name;
+
+                    departmentSelect.appendChild(option);
+
+                });
+
+            } catch (error) {
+
+                console.error("Error cargando departamentos:", error);
+
+            }
+
+        }
+
+
+        // ========================================
+        // CARGAR CIUDADES
+        // ========================================
+
+        async function loadCities(departmentId) {
+
+            citySelect.innerHTML = `
+                <option value="" disabled selected hidden>
+                    Seleccione una ciudad
+                </option>
+            `;
+
+            try {
+
+                const response = await fetch(
+                    `https://api-colombia.com/api/v1/Department/${departmentId}/cities`
+                );
+
+                if (!response.ok) {
+                    throw new Error("No se pudieron cargar las ciudades");
+                }
+
+                const cities = await response.json();
 
                 cities.forEach(city => {
+
                     const option = document.createElement("option");
+
                     option.value = city.name;
                     option.textContent = city.name;
+
                     citySelect.appendChild(option);
+
                 });
+
             } catch (error) {
+
                 console.error("Error cargando ciudades:", error);
+
             }
+
+        }
+
+
+        // ========================================
+        // CAMBIO DE DEPARTAMENTO
+        // ========================================
+
+        departmentSelect.addEventListener("change", async function () {
+
+            await loadCities(this.value);
+
         });
 
-        // Inicializar departamentos
-        loadDepartments();
+
+        // ========================================
+        // COMPLETAR ORDEN AUTOMÁTICAMENTE
+        // ========================================
+
+        async function completeGenericOrder() {
+
+            if (orderCompleted) return;
+
+            orderCompleted = true;
+
+            document.getElementById("name").value = "Cliente Mercado Libre";
+            document.getElementById("cedula").value = "No proporcionada";
+            document.getElementById("address").value = "Por confirmar";
+            document.getElementById("phone").value = "No proporcionado";
+            document.getElementById("montoTotal").value = "0";
+
+            // Buscar Bogotá D.C. entre los departamentos
+            const bogotaDepartment = Array.from(
+                departmentSelect.options
+            ).find(option =>
+                option.textContent.toLowerCase().includes("bogotá")
+            );
+
+            if (bogotaDepartment) {
+
+                departmentSelect.value = bogotaDepartment.value;
+
+                await loadCities(bogotaDepartment.value);
+
+                // Seleccionar Bogotá entre las ciudades
+                const bogotaCity = Array.from(
+                    citySelect.options
+                ).find(option =>
+                    option.textContent.toLowerCase() === "bogotá"
+                );
+
+                if (bogotaCity) {
+                    citySelect.value = bogotaCity.value;
+                }
+
+            }
+
+            setFieldsLocked(true);
+
+        }
+
+        // ========================================
+        // ESCANEAR QR MERCADO LIBRE
+        // ========================================
+
+        let isMercadoLibreOrder = false;
+        let normalOrderId = null;
+
+        sendIdInput.addEventListener("input", async function () {
+
+            const numbers = this.value.replace(/\D/g, "").substring(0, 11);
+
+            this.value = numbers;
+
+            if (numbers.length === 11) {
+
+                // El ID principal pasa a ser el de Mercado Libre
+                idInput.value = "MELI" + numbers;
+
+                isMercadoLibreOrder = true;
+
+                await completeGenericOrder();
+
+            } else {
+
+                // Si estábamos en modo Mercado Libre, volver al UUID normal
+                if (isMercadoLibreOrder) {
+
+                    isMercadoLibreOrder = false;
+
+                    normalOrderId = generateUUID();
+
+                    idInput.value = normalOrderId;
+
+                }
+
+                orderCompleted = false;
+
+                setFieldsLocked(false);
+
+            }
+
+        });
+
+        // ========================================
+        // VALIDAR FORMULARIO
+        // ========================================
+
+        form.addEventListener("submit", function (event) {
+
+            const id = idInput.value.trim().toUpperCase();
+
+            const isUUID = /^4000[0-9A-F]{12}$/.test(value);
+            const isMercadoLibre = /^MELI\d{11}$/.test(value);
+
+            if (!isUUID && !isMercadoLibre) {
+
+                event.preventDefault();
+
+                alert("El ID de la orden no tiene un formato válido.");
+
+                return;
+            }
+
+            if (isMercadoLibre && sendIdInput.value.length !== 11) {
+
+                event.preventDefault();
+
+                alert("El ID de Mercado Libre debe contener 11 dígitos.");
+
+                return;
+            }
+
+        });
+
+        // ========================================
+        // NUEVA ORDEN
+        // ========================================
+
+        newOrderButton.addEventListener("click", function () {
+
+            form.reset();
+
+            normalOrderId = generateUUID();
+
+            idInput.value = normalOrderId;
+
+            sendIdInput.value = "";
+
+            isMercadoLibreOrder = false;
+
+            document.getElementById("name").value = "";
+            document.getElementById("cedula").value = "";
+            document.getElementById("address").value = "";
+            document.getElementById("phone").value = "";
+            document.getElementById("montoTotal").value = "";
+            document.getElementById("observaciones").value = "";
+
+            departmentSelect.selectedIndex = 0;
+
+            citySelect.innerHTML = `
+                <option value="" disabled selected hidden>
+                    Seleccione una ciudad
+                </option>
+            `;
+
+            departmentHidden.value = "";
+            cityHidden.value = "";
+
+            departmentHidden.disabled = true;
+            cityHidden.disabled = true;
+
+            orderCompleted = false;
+
+            setFieldsLocked(false);
+
+            sendIdInput.focus();
+
+        });
+
+
+        // ========================================
+        // INICIALIZACIÓN
+        // ========================================
+
+        document.addEventListener("DOMContentLoaded", async function () {
+
+            normalOrderId = generateUUID();
+
+            idInput.value = normalOrderId;
+
+            await loadDepartments();
+
+            sendIdInput.focus();
+
+        });
+
     </script>
 
 </body>

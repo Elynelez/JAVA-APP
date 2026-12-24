@@ -11,6 +11,8 @@ import com.miempresa.miapp.model.User;
 import com.miempresa.miapp.repository.ClientRepository;
 import com.miempresa.miapp.repository.CustomerRepository;
 import com.miempresa.miapp.repository.UserRepository;
+import com.miempresa.miapp.model.Route;
+import com.miempresa.miapp.repository.RouteRepository;
 
 import java.io.IOException;
 import java.util.List;
@@ -31,11 +33,15 @@ import org.springframework.web.bind.annotation.PathVariable;
 import org.springframework.web.bind.annotation.PostMapping;
 import org.springframework.web.bind.annotation.PutMapping;
 import org.springframework.web.bind.annotation.RequestParam;
+import org.springframework.web.bind.annotation.ResponseBody;
 
 import java.io.ByteArrayOutputStream;
 
 @Controller
 public class ClientController {
+
+        @Autowired
+        private RouteRepository routeRepository;
 
         @Autowired
         private ClientRepository clientRepository;
@@ -74,9 +80,43 @@ public class ClientController {
 
         @PostMapping("/client/save")
         public String saveClient(@ModelAttribute Client client) {
+
                 client.setId(client.getId().toUpperCase());
-                clientRepository.save(client);
-                return "redirect:/client/download-qr?id=" + client.getId();
+
+                // 1. Guardar el pedido
+                Client savedClient = clientRepository.save(client);
+
+                // 2. Crear su registro de ruta
+                Route route = new Route();
+
+                route.setUserId(savedClient.getUserId());
+                route.setClient(savedClient);
+                route.setClientName(savedClient.getName());
+                route.setAddress(savedClient.getAddress());
+                route.setDelivered(false);
+
+                // 3. Guardar el registro de ruta
+                routeRepository.save(route);
+
+                return "redirect:/client/download-qr?id=" + savedClient.getId();
+        }
+
+        @GetMapping("/client/exists")
+        @ResponseBody
+        public boolean clientExists(@RequestParam String id) {
+
+                Authentication auth = SecurityContextHolder.getContext()
+                                .getAuthentication();
+
+                String username = auth.getName();
+
+                User user = userRepository.findByUsername(username)
+                                .orElseThrow(() -> new RuntimeException(
+                                                "Usuario no encontrado: " + username));
+
+                return clientRepository.existsByIdAndUserId(
+                                id.trim().toUpperCase(),
+                                user);
         }
 
         @PostMapping("/customer/save")
